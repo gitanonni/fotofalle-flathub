@@ -1,0 +1,89 @@
+app-id: page.codeberg.gitanonni.Fotofalle
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: fotofalle
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=all
+  - --filesystem=~/.reticulum:ro
+  - --system-talk-name=org.freedesktop.UPower
+  - --system-talk-name=org.freedesktop.login1
+  - --filesystem=xdg-run/pipewire-0
+  - --socket=pulseaudio
+  - --env=GI_TYPELIB_PATH=/app/lib/girepository-1.0:/usr/lib/girepository-1.0
+  - --env=SIMPLEX_LIBS_DIR=/app/lib/simplex-chat-libs
+modules:
+  - name: blueprint-compiler
+    buildsystem: meson
+    sources:
+      - type: archive
+        url: https://download.gnome.org/sources/blueprint-compiler/0.18/blueprint-compiler-0.18.0.tar.xz
+        sha256: 4142b9017151a347ccdc2907ac033b18508363476b44a76d0420b4af420bd866
+  - name: libogg
+    buildsystem: cmake
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_SHARED_LIBS=ON
+      - -DBUILD_TESTING=OFF
+    sources:
+      - type: git
+        url: https://github.com/xiph/ogg.git
+        tag: v1.3.6
+        commit: be05b13e98b048f0b5a0f5fa8ce514d56db5f822
+  - name: opus
+    buildsystem: cmake
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DOPUS_BUILD_TESTING=OFF
+    sources:
+      - type: git
+        url: https://github.com/xiph/opus.git
+        tag: v1.5.2
+        commit: ddbe48383984d56acd9e1ab6a090c54ca6b735a6
+  - packaging/python3-requirements.json
+  - name: simplex-chat-libs
+    buildsystem: simple
+    build-commands:
+      - install -d ${FLATPAK_DEST}/lib/simplex-chat-libs
+      - find . -type f -name '*.so*' -exec cp {} ${FLATPAK_DEST}/lib/simplex-chat-libs/ \;
+      - install -d ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/simplex-chat-libs
+      - find . -maxdepth 2 -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' \) -exec cp {} ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/simplex-chat-libs/ \;
+      - ls -A ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/simplex-chat-libs | grep -q . || { echo 'simplex-chat-libs: no license file in the release archive' >&2; exit 1; }
+    sources:
+      - type: archive
+        url: https://github.com/simplex-chat/simplex-chat-libs/releases/download/core-7.1.3.0/simplex-chat-libs-linux-x86_64.zip
+        sha256: 12b6ea97c64a5ea53a66f47e827dc8c0d6bc767fd44b22aab47786ac90e91d01
+        only-arches:
+          - x86_64
+      - type: archive
+        url: https://github.com/simplex-chat/simplex-chat-libs/releases/download/core-7.1.3.0/simplex-chat-libs-linux-aarch64.zip
+        sha256: 46e296417de8cddc0d6f800d7c634dec410a1af20ea38ff31f224ef388aaeb00
+        only-arches:
+          - aarch64
+  - name: libportal
+    buildsystem: meson
+    config-opts:
+      - -Ddocs=false
+      - -Dbackend-gtk4=enabled
+      - -Dbackend-gtk3=disabled
+      - -Dbackend-qt5=disabled
+      - -Dintrospection=true
+    sources:
+      - type: git
+        url: https://github.com/flatpak/libportal
+        tag: 0.9.1
+        commit: 8f5dc8d192f6e31dafe69e35219e3b707bde71ce
+  - name: fotofalle
+    buildsystem: meson
+    builddir: true
+    config-opts:
+      - -Dbuildtype=release
+    sources:
+      - type: git
+        url: https://codeberg.org/gitanonni/Fotofalle
+        tag: v0.3.0
+        commit: cc8fb446769e03dc5a1cd1fc02f34430d4f9d85e
